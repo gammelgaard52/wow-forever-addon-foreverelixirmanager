@@ -14,8 +14,9 @@ provided; the complete item/aura, scroll-targeting and combat matrix remains
 On 26 December 2026 the owner confirmed that one macro press in 0.6.0
 consumed one Minor Fortitude elixir and applied a buff. **PASS:** manual click
 and single-item consumption for that test. **FAIL:** Fortitude showed MISSING
-and the remaining elixir stayed queued. The 0.6.1 correction passes the Lua
-regression with aura 2378. Its live behavior and the observed aura ID remain
+and the remaining elixir stayed queued. **PASS (owner-reported):** the 0.6.1
+Minor Fortitude retest recognized the active buff and skipped the remaining
+elixir. The exact live aura ID, other ranked elixirs and combat behavior remain
 **NOT VERIFIED**.
 
 ## API evidence and limits
