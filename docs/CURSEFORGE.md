@@ -2,10 +2,10 @@
 
 Project: [ForeverElixirManager](https://www.curseforge.com/wow/addons/foreverelixirmanager),
 ID **1780660**. Tags and ZIP filenames use the addon's own version (`vX.Y.Z` and
-`ForeverElixirManager-X.Y.Z.zip`). WoW versions are compatibility metadata.
-CurseForge display names use `ForeverElixirManager-vX.Y.Z`; GitHub release titles
-use the same name followed by the selected type, for example
-`ForeverElixirManager-v0.5.1 (Alpha)`.
+`ForeverElixirManager-X.Y.Z.zip`). CurseForge uploads use that versioned ZIP
+filename. WoW versions are compatibility metadata.
+CurseForge display names use `ForeverElixirManager-vX.Y.Z`. GitHub release titles
+append the selected type, for example `ForeverElixirManager-v0.5.1 (Alpha)`.
 
 The [CurseForge Upload API](https://support.curseforge.com/support/solutions/articles/9000197321-curseforge-upload-api)
 uses author tokens in `X-Api-Token`, a multipart ZIP and JSON metadata. Workflows

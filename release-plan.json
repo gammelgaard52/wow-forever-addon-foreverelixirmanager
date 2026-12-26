@@ -1,8 +1,8 @@
 {
-  "base_tag": "v0.6.0",
-  "version": "0.6.1",
+  "base_tag": "v0.6.1",
+  "version": "0.6.2",
   "bump": "patch",
-  "reason": "Compatible corrections to active aura recognition and Intellect rank priority within the six existing groups. Reviewed all shipped and publication changes since v0.6.0. The TOC and release notes describe this patch and the packaging and publication workflow are unchanged.",
+  "reason": "Compatible CurseForge publication fix since v0.6.1. The upload filename now includes the addon version, matching the GitHub asset name. Reviewed the shipped and publication diff. The ZIP layout, addon Lua, and CurseForge game-version configuration are identical to the previous release.",
   "content_sha256": "961f0a3e9c872e59a22a2fd00da0b0870f1eb46654fb30cedfc37ea18e7faad1",
-  "publication_sha256": "7bb681901d6919e4be68536021253217cdf06731751b452c2fd6c85c90186521"
+  "publication_sha256": "5cf7b60358a3ef4dbd4490fc163a77c938e6ac325f2ecc9dbf7a17f7eaa81e8d"
 }

@@ -75,14 +75,15 @@ behavior is unverified.
 
 ## Automated validation
 
-The patch uses the published v0.6.0 release as its baseline. Publication
-uses the manual release workflow.
+Version 0.6.2 uses a versioned filename in the CurseForge upload. The
+publication tests verify the filename sent for Alpha, Beta and Release while
+checking the uploaded ZIP bytes and metadata.
 
 Run from the repository root:
 
 ```text
 python scripts/validate.py
-python scripts/validate.py --tag v0.6.1
+python scripts/validate.py --tag v0.6.2
 python -m unittest discover -s tests -p "test_*.py"
 ```
 

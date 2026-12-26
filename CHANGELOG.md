@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.6.2
+
+- Show the addon version in the CurseForge app by including it in the uploaded ZIP filename.
+
 ## 0.6.1
 
 - Recognize active ranked elixirs by their Forever aura spell IDs, including Minor Fortitude, so a recognized active rank is skipped while its buff lasts.
