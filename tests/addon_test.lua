@@ -270,12 +270,37 @@ test("weaker buff permits manual upgrade but equal buff prevents reuse", functio
     w.auras = {}; w:event("UNIT_AURA","player"); w:flush(); equal(w:selected(), "item:3825")
 end)
 
-test("equal intellect effects neither replace each other nor hide upgrades", function()
-    local w = world(); w.bags[3383], w.bags[250353] = 1, 1
-    w:login(); equal(w:selected(), "item:3383")
-    w.bags[3383] = 0; w:event("BAG_UPDATE"); w:flush(); equal(w:selected(), "item:250353")
-    w.auras = {{name="Elixir of Wisdom"}}
-    w:event("UNIT_AURA","player"); w:flush(); equal(w:selected(), nil)
+test("Minor Fortitude Health aura prevents queuing the remaining elixir", function()
+    local w = world(); w.bags[2458] = 2; w:login()
+    equal(w:selected(), "item:2458")
+    w.bags[2458] = 1
+    w.auras = {{name="Health", spellId=2378}}
+    w:event("BAG_UPDATE"); w:event("UNIT_AURA", "player"); w:flush()
+    equal(w:selected(), nil)
+    w:command("buffs")
+    assert(table.concat(w.messages, "\n"):find("Fortitude: ACTIVE", 1, true))
+    w.auras = {}; w:event("UNIT_AURA", "player"); w:flush()
+    equal(w:selected(), "item:2458")
+end)
+
+test("defense ranks distinguish shared Armor aura names by spell ID", function()
+    local w = world(); w.level = 60; w.bags[3389] = 1
+    w.auras = {{name="Armor", spellId=8094}}
+    w:login(); equal(w:selected(), "item:3389")
+    w.auras = {{name="Armor", spellId=3220}}
+    w:event("UNIT_AURA", "player"); w:flush(); equal(w:selected(), nil)
+    w.bags[8951] = 1; w:event("BAG_UPDATE"); w:flush(); equal(w:selected(), "item:8951")
+    w.auras = {{name="Localized Armor", spellId=11349}}
+    w:event("UNIT_AURA", "player"); w:flush(); equal(w:selected(), nil)
+end)
+
+test("lesser intellect outranks wisdom and its active aura blocks a downgrade", function()
+    local w = world(); w.level = 60; w.bags[3383], w.bags[250353] = 1, 1
+    w:login(); equal(w:selected(), "item:250353")
+    w.auras = {{name="Lesser Intellect", spellId=3166}}
+    w:event("UNIT_AURA", "player"); w:flush(); equal(w:selected(), "item:250353")
+    w.auras = {{name="Localized Lesser Intellect", spellId=1250988}}
+    w:event("UNIT_AURA", "player"); w:flush(); equal(w:selected(), nil)
     w.bags[9179] = 1; w:event("BAG_UPDATE"); w:flush(); equal(w:selected(), "item:9179")
 end)
 

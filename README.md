@@ -10,12 +10,11 @@ This includes Elixir of Minor Strength and new item IDs without a fixed allowlis
 Press your macro to use the next eligible item on yourself. Nothing is consumed
 automatically, and selection pauses in combat. Enable or disable groups if needed.
 
-**Version 0.6.0**, retaining Forever interface **16001**.
-Buff recognition uses assumed names: English item names for the original groups,
-and client item/use-spell names for discovered items. If an active buff is shown as
-missing, disable that group. The owner reports the local test works (6 November
-2026); the full live-client validation checklist remains **NOT VERIFIED**;
-see [validation and limitations](docs/VALIDATION.md).
+**Version 0.6.1**, targeting Forever interface **16001**.
+The six ranked groups recognize aura spell IDs from Forever data and retain an
+exact item-name fallback. Discovered items use client item and use-spell names.
+If an active buff is shown as missing, disable that group. See
+[validation and limitations](docs/VALIDATION.md) for live test results.
 
 ## Installation and macro
 
@@ -36,7 +35,7 @@ No aura-ID setup is needed. Outside combat, `/fem status` shows the next item;
 press the macro once to attempt one use. The macro has no dynamic item tooltip.
 If the client rejects the click, use the normal item action bar.
 
-For a locally built package, extract `dist/ForeverElixirManager-0.6.0.zip` into
+For a locally built package, extract `dist/ForeverElixirManager-0.6.1.zip` into
 `Interface/AddOns/`, replacing the previous addon folder while the client is closed.
 The macro above is unchanged. With Elixir of Minor Strength in your bags, run
 `/fem list` and `/fem status` outside combat, press the macro, then run `/fem buffs`.
@@ -78,8 +77,8 @@ The original group choices still apply to their items, which cannot reappear in 
 
 Item categories establish discovery, not verified buff behavior. Use-spell names
 can differ from the resulting buff; they are a heuristic, not an aura-ID mapping.
-The original six groups still assume English item labels. Cross-item stacking,
-class buffs, combined effects and different names for ranks are not resolved.
+Cross-item stacking, class buffs, and combined effects are outside the
+ranked aura mappings.
 Groups 7/8 do not guarantee the strongest item or prevent replacement of an
 unrecognized buff. Disable affected groups with `/fem disable N`.
 

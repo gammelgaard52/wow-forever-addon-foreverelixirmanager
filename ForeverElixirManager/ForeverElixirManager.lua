@@ -2,43 +2,42 @@
 -- Forever API evidence and buff-name assumptions: docs/ELIXIR_RANKS.md.
 local PREFIX = "|cff8bcaff[ElixirManager]|r "
 local elixirs = {
-    -- Group IDs preserve existing saved toggles. Ranks are strongest first.
+    -- Group IDs preserve existing toggles. Ranks and direct auras are from Forever build 71619.
     { id = 2458, name = "Fortitude", ranks = {
-        { id = 250335, name = "Elixir of Greater Fortitude", strength = 400 },
-        { id = 250334, name = "Elixir of Fortitude", strength = 200 },
-        { id = 3825, name = "Elixir of Lesser Fortitude", strength = 120 },
-        { id = 2458, name = "Elixir of Minor Fortitude", strength = 27 },
+        { id = 250335, name = "Elixir of Greater Fortitude", strength = 400, auraID = 1250931 },
+        { id = 250334, name = "Elixir of Fortitude", strength = 200, auraID = 1250928 },
+        { id = 3825, name = "Elixir of Lesser Fortitude", strength = 120, auraID = 3593 },
+        { id = 2458, name = "Elixir of Minor Fortitude", strength = 27, auraID = 2378 },
     } },
     { id = 250330, name = "Cleric's", ranks = {
-        { id = 250333, name = "Greater Cleric's Elixir", strength = 40 },
-        { id = 250332, name = "Cleric's Elixir", strength = 30 },
-        { id = 250331, name = "Lesser Cleric's Elixir", strength = 20 },
-        { id = 250330, name = "Minor Cleric's Elixir", strength = 10 },
+        { id = 250333, name = "Greater Cleric's Elixir", strength = 40, auraID = 1250926 },
+        { id = 250332, name = "Cleric's Elixir", strength = 30, auraID = 1250925 },
+        { id = 250331, name = "Lesser Cleric's Elixir", strength = 20, auraID = 1250924 },
+        { id = 250330, name = "Minor Cleric's Elixir", strength = 10, auraID = 1250922 },
     } },
     { id = 250339, name = "Mageblood", ranks = {
-        { id = 250341, name = "Greater Mageblood Elixir", strength = 20 },
-        { id = 20007, name = "Mageblood Elixir", strength = 12 },
-        { id = 250340, name = "Lesser Mageblood Elixir", strength = 6 },
-        { id = 250339, name = "Minor Mageblood Elixir", strength = 3 },
+        { id = 250341, name = "Greater Mageblood Elixir", strength = 20, auraID = 1250948 },
+        { id = 20007, name = "Mageblood Elixir", strength = 12, auraID = 24363 },
+        { id = 250340, name = "Lesser Mageblood Elixir", strength = 6, auraID = 1250944 },
+        { id = 250339, name = "Minor Mageblood Elixir", strength = 3, auraID = 1250942 },
     } },
     { id = 250344, name = "Spirit", ranks = {
-        { id = 250347, name = "Elixir of Greater Spirit", strength = 18 },
-        { id = 250346, name = "Elixir of Spirit", strength = 10 },
-        { id = 250345, name = "Elixir of Lesser Spirit", strength = 6 },
-        { id = 250344, name = "Elixir of Minor Spirit", strength = 3 },
+        { id = 250347, name = "Elixir of Greater Spirit", strength = 18, auraID = 1250979 },
+        { id = 250346, name = "Elixir of Spirit", strength = 10, auraID = 1250978 },
+        { id = 250345, name = "Elixir of Lesser Spirit", strength = 6, auraID = 1250976 },
+        { id = 250344, name = "Elixir of Minor Spirit", strength = 3, auraID = 1250974 },
     } },
     { id = 3383, name = "Intellect", ranks = {
-        { id = 9179, name = "Elixir of Greater Intellect", strength = 25 },
-        { id = 250354, name = "Elixir of Intellect", strength = 10 },
-        -- Equal effect: prefer Wisdom's longer database duration, then Lesser.
-        { id = 3383, name = "Elixir of Wisdom", strength = 6 },
-        { id = 250353, name = "Elixir of Lesser Intellect", strength = 6 },
+        { id = 9179, name = "Elixir of Greater Intellect", strength = 25, auraID = 11396 },
+        { id = 250354, name = "Elixir of Intellect", strength = 10, auraID = 1250989 },
+        { id = 250353, name = "Elixir of Lesser Intellect", strength = 6, auraID = 1250988 },
+        { id = 3383, name = "Elixir of Wisdom", strength = 3, auraID = 3166 },
     } },
     { id = 3389, name = "Defense", ranks = {
-        { id = 13445, name = "Elixir of Greater Defense", strength = 450 },
-        { id = 8951, name = "Elixir of Defense", strength = 250 },
-        { id = 3389, name = "Elixir of Lesser Defense", strength = 150 },
-        { id = 5997, name = "Elixir of Minor Defense", strength = 50 },
+        { id = 13445, name = "Elixir of Greater Defense", strength = 450, auraID = 11348 },
+        { id = 8951, name = "Elixir of Defense", strength = 250, auraID = 11349 },
+        { id = 3389, name = "Elixir of Lesser Defense", strength = 150, auraID = 3220 },
+        { id = 5997, name = "Elixir of Minor Defense", strength = 50, auraID = 673 },
     } },
     { id = "otherElixirs", name = "Other elixirs", ranks = {} },
     { id = "scrolls", name = "Scrolls", ranks = {} },
@@ -68,7 +67,7 @@ local function activeAuras()
     if not C_UnitAuras or type(C_UnitAuras.GetAuraDataByIndex) ~= "function" then
         return nil, "Aura API unavailable; selection stopped."
     end
-    local active = {}
+    local active = { names = {}, spellIDs = {} }
     for i = 1, 255 do
         local aura = C_UnitAuras.GetAuraDataByIndex("player", i, "HELPFUL")
         if not readable(aura) then return nil, "Restricted aura data; selection stopped." end
@@ -77,14 +76,18 @@ local function activeAuras()
             or aura.name == "" then
             return nil, "Unreadable buff name; selection stopped."
         end
-        active[aura.name] = true
+        active.names[aura.name] = true
+        local spellID = aura.spellId
+        if integer(spellID, 1) then active.spellIDs[spellID] = true end
     end
     return nil, "Aura scan limit reached; selection stopped."
 end
 local function activeStrength(group, active)
     local strength = 0
     for _, entry in ipairs(group.ranks) do
-        if active[entry.name] then strength = math.max(strength, entry.strength) end
+        if active.spellIDs[entry.auraID] or active.names[entry.name] then
+            strength = math.max(strength, entry.strength)
+        end
     end
     return strength
 end
@@ -145,7 +148,7 @@ end
 local function discoveredActive(entry, active)
     -- Use-spell NAME is a testable heuristic, not proof of a matching aura ID.
     -- Any matching aura blocks reuse; do not infer an upgrade from item level.
-    return active[entry.name] or active[entry.spell]
+    return active.names[entry.name] or active.names[entry.spell]
 end
 local function candidate(entry, level)
     local id = entry.id
