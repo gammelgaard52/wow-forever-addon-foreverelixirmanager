@@ -1,8 +1,9 @@
 # Elixir rank evidence and selection
 
 Rank selection covers six effect groups; 0.6.0 additionally discovers elixirs and
-scrolls outside this ranked list from the player's bags. The rank observations below were
-reviewed on 3 November 2026; live-client compatibility remains unverified.
+scrolls outside this ranked list from the player's bags. The ranked aura IDs and
+strengths were checked against the December 25 item export for Forever build 71619.
+See [live test results](VALIDATION.md) for the observed behavior.
 
 ## Selection contract
 
@@ -23,10 +24,10 @@ selection and configuration pause in combat. No automatic consumption is added.
 
 Strength compares effect magnitude, not item level or a word such as "Greater".
 For example the retrieved Forever records give Greater Intellect +25 at level 37
-and Intellect +10 at level 45. Wisdom and Lesser Intellect both give +6; prefer
-Wisdom when both are available because its listed duration is longer. Either
-recognized active effect blocks the other. Combined-stat elixirs, class buffs,
-flasks, stacking and unnamed/new ranks are outside this six-group rank policy.
+and Intellect +10 at level 45. Elixir of Lesser Intellect gives +6 and outranks
+Elixir of Wisdom at +3. A recognized Wisdom aura still allows a manual upgrade.
+Combined-stat elixirs, class buffs, flasks, stacking and unnamed/new ranks are
+outside this six-group rank policy.
 Additional elixirs and scrolls use the discovery policy below.
 
 ## Bag discovery in 0.6.0
@@ -79,8 +80,7 @@ No proxy based on item level, required level or name infers relative effect stre
 client's localized item name or use-spell name means the effect is present. Any
 such match blocks reuse, even when multiple ranks share a name. This avoids guessing
 an upgrade, but does not recognize different buff names, overlapping combined
-effects or stacking rules. Different names may still cause replacement. The
-original six groups retain their separately documented English-name assumptions.
+effects or stacking rules. Different names may still cause replacement.
 Use `/fem buffs` to inspect the assumed name and `/fem disable 7` or `8` if it does
 not match the client. Confirm scroll self-targeting and one use per manual click
 in-game before treating either as compatible.
@@ -94,6 +94,13 @@ beta builds, not one verified launch dataset. Mageblood uses the ForeverDB
 client-extracted record (beta 1.60.1.70009; also corroborated by RaidDex's Forever
 1.60.1 record). Higher-level availability remains unverified. No Classic-only
 item data is used as proof of a Forever rank.
+
+The [build 71619 item export](https://github.com/wowsims/gamedata/blob/4c6da28aee693b8c3eb1a6f3916eb44df4efc38d/items/items.txt)
+records the direct aura effect for all 24 ranked elixirs. It lists Minor Fortitude
+as Health (2378), Lesser Defense and Defense as Armor (3220 and 11349), and
+Scroll of Protection II as a separate Armor effect (8094). That export also
+corrects the older Wisdom record to +3 Intellect and gives both Wisdom and
+Lesser Intellect a one-hour duration.
 
 | Group | Item and source | Effect magnitude | Listed required level |
 |---|---|---|---|
@@ -115,8 +122,8 @@ item data is used as proof of a Forever rank.
 | Spirit | [250344 Minor Spirit](https://www.60.tools/items/250344-elixir-of-minor-spirit) | 3 spirit | 5 |
 | Intellect | [9179 Greater Intellect](https://www.60.tools/items/9179-elixir-of-greater-intellect) | 25 intellect | 37 |
 | Intellect | [250354 Intellect](https://www.60.tools/items/250354-elixir-of-intellect) | 10 intellect | 45 |
-| Intellect | [3383 Wisdom](https://www.60.tools/items/3383-elixir-of-wisdom) | 6 intellect (1 hour) | 10 |
-| Intellect | [250353 Lesser Intellect](https://www.60.tools/items/250353-elixir-of-lesser-intellect) | 6 intellect (30 min) | 25 |
+| Intellect | [250353 Lesser Intellect](https://www.60.tools/items/250353-elixir-of-lesser-intellect) | 6 intellect (1 hour) | 25 |
+| Intellect | [3383 Wisdom](https://www.wowhead.com/forever/item=3383/elixir-of-wisdom) | 3 intellect (1 hour) | 10 |
 | Defense | [13445 Greater Defense](https://www.60.tools/items/13445-elixir-of-greater-defense) | 450 armor | 43 |
 | Defense | [8951 Defense](https://www.60.tools/items/8951-elixir-of-defense) | 250 armor | 29 |
 | Defense | [3389 Lesser Defense](https://www.60.tools/items/3389-elixir-of-lesser-defense) | 150 armor | 16 |
@@ -124,12 +131,12 @@ item data is used as proof of a Forever rank.
 
 ## Assumptions and validation limits
 
-Aura recognition retains the original exact English item-label assumption. An
-item effect/use-spell name is not proof of the resulting aura name or spell ID.
-Some effects may use a different name (for example "Greater Intellect" or "Mana
-Regeneration"); no unverified use-spell-to-aura mapping is added. If `/fem buffs`
-reports an active effect as MISSING, disable its group. The rank comparison only
-protects recognized effects; it cannot prevent replacement when recognition fails.
+The ranked groups compare the player's aura `spellId` with the direct aura
+listed in the item export and also accept the previous exact English item label.
+This distinguishes ranked Armor auras that share a name and handles localized
+names when the aura ID is readable. The mapping is data-derived and needs live
+confirmation. If `/fem buffs` reports an active effect as MISSING, disable that
+group.
 
 The effect groups and magnitude order are a deliberate selection policy inferred
 from these records, not proof of in-game mutual exclusion or stacking. Client
@@ -137,6 +144,6 @@ observations must confirm item IDs, actual aura names, replacement behavior,
 durations, rank strengths, level requirements, secure clicks and combat handling.
 
 The Lua harness uses synthetic bag, level and aura data to test all six groups,
-fallback, upgrades, equal-strength suppression, settings persistence, cache refresh,
+fallback, upgrades, same-rank suppression, settings persistence, cache refresh,
 group priority and combat suspension. Passing these tests validates that policy's
 logic only. Keep the live checklist in [VALIDATION.md](VALIDATION.md).

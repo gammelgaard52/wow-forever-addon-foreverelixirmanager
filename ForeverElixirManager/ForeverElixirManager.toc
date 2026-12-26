@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: ForeverElixirManager
 ## Notes: Manually use missing elixirs and scrolls from your bags
-## Version: 0.6.0
+## Version: 0.6.1
 ## SavedVariables: ForeverElixirManagerDB
 ## SavedVariablesPerCharacter: ForeverElixirManagerCharDB
 ForeverElixirManager.lua

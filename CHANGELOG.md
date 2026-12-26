@@ -1,5 +1,10 @@
 # Release notes
 
+## 0.6.1
+
+- Recognize active ranked elixirs by their Forever aura spell IDs, including Minor Fortitude, so a recognized active rank is skipped while its buff lasts.
+- Prefer Elixir of Lesser Intellect (+6 Intellect) over Elixir of Wisdom (+3 Intellect) when both are eligible.
+
 ## 0.6.0
 
 - Discover all carried items classified by the client as elixirs or scrolls, including Elixir of Minor Strength, with new Other elixirs and Scrolls on/off groups.

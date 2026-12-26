@@ -1,8 +1,8 @@
 {
-  "base_tag": "v0.5.2",
-  "version": "0.6.0",
-  "bump": "minor",
-  "reason": "Compatible feature since v0.5.2: discover all carried client-classified elixirs and scrolls, add two enabled-by-default category toggles, self-target scroll use and expose discovered items/buff-name assumptions. Original six groups, saved settings, commands and combat restrictions are preserved. Full addon/publication diff reviewed: only Lua, TOC notes/version and release notes affect distribution; packaging/publication code is unchanged. Minor is the highest impact and the prepared 0.6.0 version is retained. Owner reports successful local use and explicitly requests merge and Release publication to CurseForge.",
-  "content_sha256": "366f5a8694eb886de19ea64867469131c0bdccb1228c06ad01cc42034e836a24",
-  "publication_sha256": "9bc6a456aca7366b7043162692cd182035c987bff1dc0c5fb650642128625846"
+  "base_tag": "v0.6.0",
+  "version": "0.6.1",
+  "bump": "patch",
+  "reason": "Compatible corrections to active aura recognition and Intellect rank priority within the six existing groups. Reviewed all shipped and publication changes since v0.6.0. The TOC and release notes describe this patch and the packaging and publication workflow are unchanged.",
+  "content_sha256": "961f0a3e9c872e59a22a2fd00da0b0870f1eb46654fb30cedfc37ea18e7faad1",
+  "publication_sha256": "7bb681901d6919e4be68536021253217cdf06731751b452c2fd6c85c90186521"
 }

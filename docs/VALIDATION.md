@@ -1,16 +1,23 @@
 # Assessment and validation
 
-Version 0.6.0 retains strongest-eligible-rank selection within the six
-existing groups and discovers additional elixirs and scrolls from client item
-categories. It retains level checks, per-character toggles and combat protection.
-Name matching remains an explicit assumption, not confirmed client behavior.
-See [rank and discovery evidence](ELIXIR_RANKS.md) for the original 24 items,
-new category policy, source builds, fallback and equal/stronger-effect policy.
+Version 0.6.1 uses Forever aura spell IDs for the 24 ranked elixirs and
+corrects the priority of Elixir of Lesser Intellect and Elixir of Wisdom.
+See [rank and discovery evidence](ELIXIR_RANKS.md) for the source data,
+fallback, and rank selection policy.
+
 On 6 November 2026 the owner reported that the local 0.6.0 test now works and
 requested release to CurseForge. **PASS (owner-reported):** basic local use after
 the discovery change. No exact build, locale or individual checklist results were
 provided; the complete item/aura, scroll-targeting and combat matrix remains
-**NOT VERIFIED**. Do not infer those individual results from the general report.
+**NOT VERIFIED**.
+
+On 26 December 2026 the owner confirmed that one macro press in 0.6.0
+consumed one Minor Fortitude elixir and applied a buff. **PASS:** manual click
+and single-item consumption for that test. **FAIL:** Fortitude showed MISSING
+and the remaining elixir stayed queued. **PASS (owner-reported):** the 0.6.1
+Minor Fortitude retest recognized the active buff and skipped the remaining
+elixir. The exact live aura ID, other ranked elixirs and combat behavior remain
+**NOT VERIFIED**.
 
 ## API evidence and limits
 
@@ -26,8 +33,7 @@ was inspected on 2 November 2026:
   reject a click. Source presence is not proof of successful item use.
 - [ItemDocumentation.lua](https://github.com/Gethe/wow-ui-source/blob/aff0d8cd53bf4d9ef1c1dd2786b94461a276fb16/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua)
   documents C_Item.GetItemCount with separate bank/reagent/account flags,
-  GetItemInfo's fifth result as required level, and GetItemSpell. A use spell
-  does not establish the resulting aura ID; the addon does not equate them.
+  GetItemInfo's fifth result as required level, and GetItemSpell.
 - [UnitAuraDocumentation.lua](https://github.com/Gethe/wow-ui-source/blob/aff0d8cd53bf4d9ef1c1dd2786b94461a276fb16/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitAuraDocumentation.lua)
   documents aura queries and secret-value restrictions. The addon does not read
   auras in combat and stops selection when a required value is unreadable.
@@ -37,15 +43,18 @@ was inspected on 2 November 2026:
   this addon's event handler. Keep the macro's /stopmacro [combat] guard and test
   transitions; do not assume a zero-latency driver.
 - A [client-generated API capture](https://github.com/Atraeau/WoW-Addons/blob/main/docs/api/README.md)
-  identifies build 70170 / interface 16001. This supports the retained beta
-  target; the installed/current launch build remains NOT VERIFIED.
+  identifies build 70170 / interface 16001. The installed client and Blizzard's
+  version feed both reported build 71619 on 25 December. The addon-facing item,
+  container, aura and secure-click source files were identical between the
+  retained snapshot and [build 71619](https://github.com/Gethe/wow-ui-source/commit/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac).
 
 The existing secure button architecture is retained. A fixed secure state driver
 only enables/disables its prepared action for combat. Insecure code never calls
 item-use functions or updates protected attributes during combat. pcall contains
 ordinary API failures; it does not grant access to protected data or actions.
 The invisible button is alpha-zero and off-screen, not explicitly hidden.
-Whether the engine permits its macro-triggered click remains NOT VERIFIED.
+The owner verified one macro-triggered click for Minor Fortitude in 0.6.0.
+Other items and click configurations remain **NOT VERIFIED**.
 
 ## Item and aura assumptions
 
@@ -53,10 +62,11 @@ The maintained [rank ledger](ELIXIR_RANKS.md) records all supported items and th
 Forever sources. Required levels come from client item data. Each group's original
 item ID remains its saved setting key.
 
-Aura recognition for the original groups assumes the exact English item labels in
-that ledger. Discovered items instead assume the client's item/use-spell names;
-these do not establish the resulting aura names. There is no Classic API fallback
-or spell-ID mapping. Within the six ranked groups, equal/stronger recognized effects
+Ranked aura recognition uses the direct aura spell IDs listed in the Forever
+1.60.1.71619 item export and keeps the original English item labels as a fallback.
+The [current Blizzard buff frame](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_BuffFrame/BuffFrame.lua)
+reads `auraData.spellId`. Discovered items assume the client's item or use-spell
+names. Within the six ranked groups, equal/stronger recognized effects
 prevent downgrades; a stronger carried rank may be offered as a manual upgrade.
 New categories use ascending item ID, not inferred strength, and any matching aura
 blocks reuse. Cross-category stacking and buff replacement remain unverified.
@@ -65,15 +75,14 @@ behavior is unverified.
 
 ## Automated validation
 
-The owner requested merge and publication of 0.6.0 on 6 November 2026 following the
-local test. Publication uses the existing manual release workflow. The previous
-release is v0.5.2; its release-note navigation fix is already published.
+The patch uses the published v0.6.0 release as its baseline. Publication
+uses the manual release workflow.
 
 Run from the repository root:
 
 ```text
 python scripts/validate.py
-python scripts/validate.py --tag v0.6.0
+python scripts/validate.py --tag v0.6.1
 python -m unittest discover -s tests -p "test_*.py"
 ```
 
@@ -84,7 +93,9 @@ explicitly loads lupa.lua51. Nothing is bundled with the addon.
 The Lua harness covers missing/present buffs and items, priorities, level changes,
 fixed-order toggles, bag/aura events, combat, secure attribute updates, startup,
 per-character persistence/migration, ignored legacy configuration, invalid/missing
-APIs, secret-value rejection, item-cache completion and event coalescing.
+APIs, secret-value rejection, item-cache completion and event coalescing. The
+ranked regressions cover repeat-use suppression, Armor auras with the same name
+and different IDs, and the corrected Intellect priority.
 Discovery tests include the reported Minor Strength regression, arbitrary new IDs
 in both categories, unrelated-category exclusion, player targeting, localized
 use-spell-name matching, duplicate stacks, bank exclusion, cache failures, stable
@@ -138,8 +149,8 @@ Use a clean addon profile first, then repeat relevant checks with normal addons.
 3. Confirm item IDs, localized names, required levels and durations for the listed
    ranks in all six groups using the actual client. Record evidence in the ledger.
 4. Manually use each item from a normal bag/action-bar slot in a controlled test.
-   Compare `/fem buffs` before/after with the actual player buffs. Record the real
-   aura name. Disable entries whose assumed name does not match.
+   Compare `/fem buffs` before and after with the actual player buffs. Record
+   the aura name and spell ID. Disable a group if its active buff stays MISSING.
 5. Test equal effects, higher ranks, relevant class buffs and other elixirs.
    Record which replace, coexist or reject. Verify recognized equal/stronger ranks
    prevent downgrades and weaker ranks allow manual upgrades. Disable groups with
