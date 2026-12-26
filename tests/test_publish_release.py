@@ -78,6 +78,7 @@ class ReleasePipelineTests(unittest.TestCase):
         self.assertIn(b'"isMarkedForManualRelease": false', body)
         self.assertIn(b'"displayName": "ForeverElixirManager-v0.5.0"', body)
         self.assertIn(b'"releaseType": "' + self.proposal["release_type"].encode() + b'"', body)
+        self.assertIn(f'filename="{self.archive.name}"'.encode(), body)
         self.assertIn(self.original, body)
         self.assertIn(json.dumps(self.proposal["notes"]).encode(), body)
         self.assertEqual((self.root / "dist/approved-release-notes.md").read_text(), self.proposal["notes"])

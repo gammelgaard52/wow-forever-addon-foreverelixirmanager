@@ -114,13 +114,14 @@ def validate_archive(path, tag):
             raise ValueError("Archive version does not match tag")
 
 
-def multipart(metadata, archive):
+def multipart(metadata, archive, tag):
+    filename = f"ForeverElixirManager-{tag[1:]}.zip"
     boundary = "fem-" + uuid.uuid4().hex
     header = (
         "--" + boundary + '\r\nContent-Disposition: form-data; name="metadata"\r\n'
         "Content-Type: application/json\r\n\r\n" + json.dumps(metadata) +
         "\r\n--" + boundary + '\r\nContent-Disposition: form-data; name="file"; '
-        'filename="ForeverElixirManager.zip"\r\nContent-Type: application/zip\r\n\r\n'
+        f'filename="{filename}"\r\nContent-Type: application/zip\r\n\r\n'
     ).encode("utf-8")
     return header + archive.read_bytes() + ("\r\n--" + boundary + "--\r\n").encode(), (
         "multipart/form-data; boundary=" + boundary
@@ -167,7 +168,7 @@ def main(argv=None):
         args.tag, args.release_type, notes,
         manual_release=not args.publish_on_approval,
     )
-    body, content_type = multipart(metadata, args.archive)
+    body, content_type = multipart(metadata, args.archive, args.tag)
     result = api(f"/projects/{project}/upload-file", token, body, content_type)
     if not isinstance(result, dict) or type(result.get("id")) is not int or result["id"] <= 0:
         raise ValueError("Upload result uncertain; inspect project files before retrying")

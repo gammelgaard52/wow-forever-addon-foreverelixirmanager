@@ -108,7 +108,7 @@ def publish(version, release_type, approved=False):
         if (Path(directory) / archive.name).read_bytes() != validated_bytes:
             raise ValueError("Published GitHub ZIP differs from validated ZIP; CurseForge upload stopped")
     # No retry: a timeout may mean the server accepted the file. The tag guards reruns.
-    body, content_type = cf.multipart(metadata, archive)
+    body, content_type = cf.multipart(metadata, archive, tag)
     result = cf.api(f"/projects/{project}/upload-file", token, body, content_type)
     if not isinstance(result, dict) or type(result.get("id")) is not int or result["id"] <= 0:
         raise ValueError("Upload result uncertain; inspect CurseForge files before any recovery")

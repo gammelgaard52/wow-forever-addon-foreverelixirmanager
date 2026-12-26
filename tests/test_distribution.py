@@ -125,9 +125,9 @@ class DistributionTests(unittest.TestCase):
 
     def test_multipart_contains_actual_zip_and_metadata(self):
         path = validation.package(validation.metadata())
-        body, content_type = cf.multipart({"releaseType": "alpha"}, path)
+        body, content_type = cf.multipart({"releaseType": "alpha"}, path, "v" + validation.metadata())
         self.assertIn(b'name="metadata"', body)
-        self.assertIn(b'name="file"', body)
+        self.assertIn(f'name="file"; filename="{path.name}"'.encode(), body)
         self.assertIn(path.read_bytes(), body)
         self.assertIn(b'"releaseType": "alpha"', body)
         self.assertIn("boundary=fem-", content_type)
