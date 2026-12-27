@@ -1,8 +1,8 @@
 {
-  "base_tag": "v0.6.1",
-  "version": "0.6.2",
+  "base_tag": "v0.6.2",
+  "version": "0.6.3",
   "bump": "patch",
-  "reason": "Compatible CurseForge publication fix since v0.6.1. The upload filename now includes the addon version, matching the GitHub asset name. Reviewed the shipped and publication diff. The ZIP layout, addon Lua, and CurseForge game-version configuration are identical to the previous release.",
-  "content_sha256": "961f0a3e9c872e59a22a2fd00da0b0870f1eb46654fb30cedfc37ea18e7faad1",
-  "publication_sha256": "5cf7b60358a3ef4dbd4490fc163a77c938e6ac325f2ecc9dbf7a17f7eaa81e8d"
+  "reason": "Compatible queue fix for elixirs and scrolls that the Forever client rejects because a stronger buff is active. The complete diff from v0.6.2 contains this addon change and its release notes, with the public CurseForge release checked as the baseline.",
+  "content_sha256": "3c0d71ea5977d02f0ae5b10d467cb5a3d9dc8d454fe9edf0cedde00869974485",
+  "publication_sha256": "90c41f13e89d465e772371a73efc0a179d14becea5322f60693097f7ab8f6510"
 }
