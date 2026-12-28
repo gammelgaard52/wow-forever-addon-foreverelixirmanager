@@ -19,6 +19,23 @@ Minor Fortitude retest recognized the active buff and skipped the remaining
 elixir. The exact live aura ID, other ranked elixirs and combat behavior remain
 **NOT VERIFIED**.
 
+## Overlapping elixirs and scrolls in 0.6.3
+
+The owner reported that the local macro used a weaker elixir before the stronger
+scroll that replaced it. The exact item pair and client build were unspecified.
+The ranking table uses the [build 71619 records and stacking evidence](ELIXIR_RANKS.md).
+
+**PASS (Lua 5.1 harness)** for selecting the stronger known effect across
+categories, skipping downgrades after the active item's last stack is used,
+selecting a useful part of a mixed effect, and respecting item data, level,
+toggles and combat restrictions. **NOT VERIFIED in-game** for the new selection.
+With both Elixir of Minor Strength and Scroll of Strength carried, check that
+the scroll queues first, one press uses it on the player, and the weaker item
+stays out of the queue after the scroll has left the bag. Repeat with
+Lesser Defense and Protection III, then with Greater Intellect and Intellect IV
+for the reverse ordering. Check Phalanx against the flat-health and armor
+elixirs and test a familiar beside Arcane Intellect on a mage.
+
 ## API evidence and limits
 
 For the reported stronger-buff rejection, the Forever 1.60.1.71619
@@ -195,8 +212,8 @@ Use a clean addon profile first, then repeat relevant checks with normal addons.
     the queue must move on. Record the actual aura name if it does not.
 14. Repeat with each carried elixir/scroll category, especially a stat scroll while
     another friendly or hostile unit is targeted. The scroll must buff the player.
-    Test new category toggles 7/8, multiple ranks and other buffs; do not assume
-    replacement protection for effects with different names. Verify potions,
+    Test category toggles 7/8, multiple ranks and other buffs. Compare the aura IDs
+    and actual effects with the documented overlap table. Verify potions,
     flasks, recipes and quest scrolls outside these categories are not queued.
 
 Until these pass, the addon remains experimental. CI cannot certify item data,

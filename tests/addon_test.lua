@@ -23,6 +23,7 @@ local function world(saved, legacy, options)
     env.print = function(message) w.messages[#w.messages + 1] = message end
     env.InCombatLockdown = function() return w.combat end
     env.UnitLevel = function() return w.level end
+    env.UnitClass = function() return w.class, w.class end
     env.GetTime = function() return w.time end
     env.SPELL_FAILED_AURA_BOUNCED = "Localized stronger-buff error"
     env.issecretvalue = function(v) return v == w.secret and w.secret ~= nil end
@@ -326,9 +327,9 @@ test("existing disabled toggles cover every rank and survive reload", function()
     reloaded.bags[250335] = 1; reloaded:login(); equal(reloaded:selected(), nil)
 end)
 
-test("uncached stronger item falls back then upgrades after data arrives", function()
+test("uncached stronger rank holds weaker ranks until its data arrives", function()
     local w = world(); w.bags[250335], w.bags[2458] = 1, 1; w.uncached = 250335
-    w:login(); equal(w:selected(), "item:2458"); equal(w.requests[250335], 1)
+    w:login(); equal(w:selected(), nil); equal(w.requests[250335], 1)
     w.uncached = nil; w:event("GET_ITEM_INFO_RECEIVED",250335,true); w:flush()
     equal(w:selected(), "item:250335")
 end)
@@ -366,12 +367,92 @@ test("all client-classified elixirs and scrolls including unknown IDs are discov
     end
 end)
 
-test("scrolls explicitly target the player and all matching ranks stop on an active name", function()
+test("stronger scroll ranks target the player and distinguish shared aura names", function()
     local w = world(); w:carry(954, "Scroll of Strength", 4, "Strength")
     w:carry(2289, "Scroll of Strength II", 4, "Strength")
-    w:login(); equal(w:selected(), "item:954"); equal(w.button.attributes.unit, "player")
-    w.auras = {{name="Strength"}}; w:event("UNIT_AURA", "player"); w:flush()
+    w:login(); equal(w:selected(), "item:2289"); equal(w.button.attributes.unit, "player")
+    w.auras = {{name="Strength", spellId=8118}}
+    w:event("UNIT_AURA", "player"); w:flush(); equal(w:selected(), "item:2289")
+    w.auras = {{name="Localized Strength", spellId=8119}}
+    w:event("UNIT_AURA", "player"); w:flush(); equal(w:selected(), nil)
+end)
+
+test("scrolls and elixirs compete by actual bonus in every overlapping stat family", function()
+    local overlaps = {
+        {2454, 954, 8118, 9206}, -- Strength
+        {2457, 3012, 8115, 9187}, -- Agility
+        {250354, 10308, 12176, 9179}, -- Intellect
+        {250346, 10306, 12177, 250347}, -- Spirit
+        {3389, 4421, 8095, 8951}, -- Armor
+    }
+    for _, pair in ipairs(overlaps) do
+        local weak, scroll, auraID, strong = unpack(pair)
+        local w = world(); w.level = 60
+        w:carry(weak, "Weaker elixir", 2, "Weak effect")
+        w:carry(scroll, "Scroll", 4, "Scroll effect")
+        w:login(); equal(w:selected(), "item:" .. scroll)
+        w.bags[scroll] = 0; w.auras = {{name="Active scroll", spellId=auraID}}
+        w:event("UNIT_AURA", "player"); w:flush(); equal(w:selected(), nil)
+        w:carry(strong, "Stronger elixir", 2, "Strong effect"); w.bags[scroll] = 1
+        w:event("BAG_UPDATE"); w:flush(); equal(w:selected(), "item:" .. strong)
+    end
+end)
+
+test("an over-level, disabled or uncached scroll affects only its own stat", function()
+    local w = world()
+    w:carry(2454, "Minor Strength", 2, "Lesser Strength")
+    w:carry(954, "Scroll of Strength", 4, "Strength")
+    w:carry(1180, "Scroll of Stamina", 4, "Stamina")
+    w.uncached = 954
+    w:login(); equal(w:selected(), "item:1180")
+    w.uncached = nil; w.minimum[954] = 11
+    w:event("GET_ITEM_INFO_RECEIVED", 954, true); w:flush(); equal(w:selected(), "item:2454")
+    w.level = 11; w:event("PLAYER_LEVEL_UP"); w:flush(); equal(w:selected(), "item:954")
+    w:command("disable 8"); equal(w:selected(), "item:2454")
+    w.auras = {{name="Active scroll", spellId=8118}}; w:event("UNIT_AURA", "player"); w:flush()
     equal(w:selected(), nil)
+end)
+
+test("combined effects win useful ties and can still supply an independent buff", function()
+    local w = world(); w.level = 60
+    w.bags[250335], w.bags[13445] = 1, 1
+    w:carry(250329, "Elixir of the Phalanx", 2, "Phalanx")
+    w:login(); equal(w:selected(), "item:250329")
+    w.auras = {{name="Localized Phalanx", spellId=1250920}}
+    w:event("UNIT_AURA", "player"); w:flush(); equal(w:selected(), nil)
+
+    local mixed = world(); mixed.level = 60
+    mixed:carry(13453, "Elixir of Brute Force", 2, "Brute Force")
+    mixed:carry(9206, "Elixir of Greater Strength", 2, "Greater Strength")
+    mixed:carry(10307, "Scroll of Stamina IV", 4, "Stamina")
+    mixed:login(); equal(mixed:selected(), "item:9206")
+    mixed.auras = {{name="Greater Strength", spellId=11405}}
+    mixed:event("UNIT_AURA", "player"); mixed:flush(); equal(mixed:selected(), "item:13453")
+end)
+
+test("class buffs and Juju Power suppress only their overlapping effects", function()
+    local w = world(); w.level = 60
+    w.bags[9179], w.bags[250347], w.bags[2458] = 1, 1, 1
+    w:carry(10308, "Scroll of Intellect IV", 4, "Intellect")
+    w:carry(10307, "Scroll of Stamina IV", 4, "Stamina")
+    w:carry(10310, "Scroll of Strength IV", 4, "Strength")
+    w.auras = {{name="Intellect", spellId=23028}, {name="Spirit", spellId=27681},
+        {name="Stamina", spellId=1245}, {name="Strength", spellId=16323}}
+    w:login(); equal(w:selected(), "item:2458")
+    w.bags[2458] = 0
+    w:event("BAG_UPDATE"); w:flush(); equal(w:selected(), nil)
+end)
+
+test("familiar scrolls upgrade separately from Intellect scrolls and require a mage", function()
+    local w = world(); w.level = 60
+    w:carry(275069, "Scroll of Rat Familiar", 4, "Rat Familiar")
+    w:carry(277493, "Scroll of Cat Familiar", 4, "Cat Familiar")
+    w:carry(10308, "Scroll of Intellect IV", 4, "Intellect")
+    w.auras = {{name="Arcane Brilliance", spellId=23028}}
+    w.class = "WARRIOR"; w:login(); equal(w:selected(), nil)
+    w.class = "MAGE"; w:command("status"); equal(w:selected(), "item:277493")
+    w.auras[2] = {name="Cat Familiar", spellId=1302303}
+    w:event("UNIT_AURA", "player"); w:flush(); equal(w:selected(), nil)
 end)
 
 test("discovery excludes other categories even when their names say elixir or scroll", function()
@@ -413,7 +494,7 @@ test("known groups retain priority and disabled ranked items cannot reenter thro
     w:carry(2454, "Minor Strength", 2, "Lesser Strength")
     w:carry(954, "Scroll of Strength", 4, "Strength")
     w:login(); equal(w:selected(), "item:2458")
-    w:command("disable 1"); equal(w:selected(), "item:2454")
+    w:command("disable 1"); equal(w:selected(), "item:954")
     w:command("disable 7"); equal(w:selected(), "item:954")
     w:command("disable 8"); equal(w:selected(), nil)
     w:command("enable 7"); equal(w:selected(), "item:2454")
@@ -447,14 +528,14 @@ test("missing use spell is reported and never queues an unidentified effect", fu
     w.items[2454].spell = "Lesser Strength"
     w:event("GET_ITEM_INFO_RECEIVED", 2454, true); w:flush(); equal(w:selected(), "item:2454")
     w:command("buffs")
-    assert(table.concat(w.messages, "\n"):find("assumed buff: Lesser Strength", 1, true))
+    assert(table.concat(w.messages, "\n"):find("aura ID 2367", 1, true))
 end)
 
-test("discovered items recognize item labels without equating use spell IDs and aura IDs", function()
-    local w = world(); w:carry(2454, "Minor Strength", 2, "Lesser Strength")
-    w.auras = {{name="Minor Strength"}}; w:login(); equal(w:selected(), nil)
-    w.auras = {{name="Unrelated effect", spellId=2367}}
-    w:event("UNIT_AURA", "player"); w:flush(); equal(w:selected(), "item:2454")
+test("unmapped items use the name fallback without assuming a use spell ID is an aura ID", function()
+    local w = world(); w:carry(900001, "Unknown elixir", 2, "Effect")
+    w.auras = {{name="Unknown elixir"}}; w:login(); equal(w:selected(), nil)
+    w.auras = {{name="Unrelated effect", spellId=9001}}
+    w:event("UNIT_AURA", "player"); w:flush(); equal(w:selected(), "item:900001")
 end)
 
 test("missing discovery APIs report the limitation while preserving known group support", function()
@@ -489,8 +570,7 @@ test("stronger-buff rejections advance across ranked elixirs and discovered item
     w.auras = {{name="Stronger buff", auraInstanceID=71}}
     w:login(); equal(w:selected(), "item:2458")
     w:click(false); w:reject(); equal(w:selected(), "item:2458")
-    w:flush(); equal(w:selected(), "item:2454")
-    w:click(false); w:reject(); w:flush(); equal(w:selected(), "item:954")
+    w:flush(); equal(w:selected(), "item:954")
     w:click(false); w:reject(); w:flush(); equal(w:selected(), nil)
     equal(w.button.attributes.type, nil)
     equal(w.bags[2458], 2); equal(w.bags[2454], 1); equal(w.bags[954], 1)

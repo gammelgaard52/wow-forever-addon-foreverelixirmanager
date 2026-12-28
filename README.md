@@ -4,17 +4,14 @@
 
 ![ForeverElixirManager artwork](assets/logo.jpg)
 
-The addon checks six ranked effect groups first, then discovers additional elixirs
-and scrolls directly from your bags using the client's consumable categories.
-This includes Elixir of Minor Strength and new item IDs without a fixed allowlist.
-Press your macro to use the next eligible item on yourself. Nothing is consumed
-automatically, and selection pauses in combat. Enable or disable groups if needed.
+The addon finds eligible elixirs and scrolls in your bags and compares the
+strength of overlapping buffs. For example, Scroll of Strength (+5) goes
+ahead of Elixir of Minor Strength (+4), and the scroll's active buff keeps the
+elixir out of the queue. Press your macro to use the next item on yourself.
+Nothing is consumed automatically, and selection pauses in combat.
 
 **Version 0.6.3**, targeting Forever interface **16001**.
-The six ranked groups recognize aura spell IDs from Forever data and retain an
-exact item-name fallback. Discovered items use client item and use-spell names.
-If an active buff is shown as missing, disable that group. See
-[validation and limitations](docs/VALIDATION.md) for live test results.
+See [validation and limitations](docs/VALIDATION.md) for live test results.
 
 ## Installation and macro
 
@@ -34,7 +31,8 @@ Create a macro, place it on your action bar and bind a key:
 No aura-ID setup is needed. Outside combat, `/fem status` shows the next item;
 press the macro once to attempt one use. The macro has no dynamic item tooltip.
 If the client reports a stronger active buff after a press, the addon skips
-that item and any weaker ranks in the same ranked group. It queues the next
+that item. A rejected single-effect item also rules out weaker and equal
+bonuses of that effect. The addon queues the next
 eligible item for your next press. Skipped items can be selected again when
 one of the buffs present at the failed attempt ends. Entering the world again
 or reloading also resets the skips. If the macro click itself fails, use the
@@ -42,11 +40,12 @@ normal item action bar.
 
 For a locally built package, extract `dist/ForeverElixirManager-0.6.3.zip` into
 `Interface/AddOns/`, replacing the previous addon folder while the client is closed.
-The macro above is unchanged. With Elixir of Minor Strength in your bags, run
-`/fem list` and `/fem status` outside combat, press the macro, then run `/fem buffs`.
-Confirm that one item is used and its buff is recognized before pressing again.
-Repeat with a stat scroll while targeting another unit: the scroll should buff you.
-If it fails, report the exact status/buffs output, item name and client build.
+With Elixir of Minor Strength and Scroll of Strength in your bags and no
+active Strength buff, run `/fem status` outside combat. It should queue the
+scroll. Target another unit and press the macro once. The scroll should buff
+your character. Check `/fem buffs` and `/fem status` to confirm that the
+remaining elixir stays out of the queue. If the result differs, report the exact
+status/buffs output, both item names and your client build.
 
 ## Commands
 
@@ -65,34 +64,32 @@ For example, `/fem disable 2` skips every Cleric's rank. Choices are saved per
 character; configuration changes are unavailable in combat. Existing disabled
 choices also disable higher ranks when upgrading from 0.4.0.
 
-Within the original six groups, unavailable or over-level ranks fall back to the next eligible
-rank. A recognized equal/stronger active buff blocks weaker replacements; a weaker
-buff allows a manual upgrade. Strength follows the listed effect, not item level.
-See the [supported ranks and evidence](docs/ELIXIR_RANKS.md).
+Known effects use the bonus amount across all enabled groups, including the
+four ranks of each basic stat scroll. An active effect of equal or greater
+strength covers that stat even after its item leaves your bags. A combination
+elixir can still be useful if it supplies the best bonus for another stat.
+The addon waits for carried items with a stronger known effect while their
+item data loads. Over-level items and failed loads allow fallback.
 
-Groups 7 and 8 are enabled by default, including on upgrades. They cover all carried
-items classified by the client as Consumable/Elixir or Consumable/Scroll, with
-readable item data and a use-spell name. They use ascending item ID order, not a
-strength ranking. Any active matching item/use-spell name prevents reuse, including
-other ranks sharing that name; automatic rank upgrades are not inferred for these
-items. `/fem disable 7` or `/fem disable 8` skips the corresponding category.
-The original group choices still apply to their items, which cannot reappear in 7.
+Groups 7 and 8 are enabled by default, including on upgrades. They discover
+items the client classifies as Consumable/Elixir or Consumable/Scroll with
+readable item data and a use-spell name. Items from groups 1 through 6 keep
+their existing on/off choices. Use `/fem disable 7` or `/fem disable 8` to
+skip the corresponding category.
 
 ## Limitations and upgrades
 
-Item categories establish discovery, not verified buff behavior. Use-spell names
-can differ from the resulting buff; they are a heuristic, not an aura-ID mapping.
-Cross-item stacking, class buffs, and combined effects are outside the
-ranked aura mappings.
-Groups 7/8 do not guarantee the strongest item or prevent replacement of an
-unrecognized buff. Disable affected groups with `/fem disable N`.
+Unmapped items use ascending item ID and an exact item or use-spell name to
+check whether their buff is already active. Percentage effects, buffs with
+charges or stacking ranks, and unfamiliar items need separate evidence for
+strength comparisons. `/fem buffs` shows the aura ID or assumed aura name.
+See the [overlap rules and evidence](docs/ELIXIR_RANKS.md).
 
 Flasks, potions, recipes, enchantments and quest items in other client categories
 are excluded, even if their names contain "elixir" or "scroll". Discovery covers
-the backpack and equipped bags, not the bank. Missing item/use-spell data or
-insufficient level prevents selection; cooldowns and other restrictions remain
-the client's responsibility. After an item-data load failure, reload once data
-is available. `/fem buffs` shows the assumed use-spell names for discovered items.
+the backpack and equipped bags. Missing item/use-spell data or insufficient level
+prevents selection. Cooldowns and other restrictions remain the client's
+responsibility. After an item-data load failure, reload once data is available.
 
 Upgrading from 0.3.0 or 0.4.0 keeps on/off choices. Custom priorities, aura mappings and
 blockers are no longer used; their saved data is retained for rollback. Older

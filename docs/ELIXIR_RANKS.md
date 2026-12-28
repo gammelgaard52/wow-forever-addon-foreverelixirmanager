@@ -1,36 +1,62 @@
 # Elixir rank evidence and selection
 
-Rank selection covers six effect groups; 0.6.0 additionally discovers elixirs and
-scrolls outside this ranked list from the player's bags. The ranked aura IDs and
-strengths were checked against the December 25 item export for Forever build 71619.
-See [live test results](VALIDATION.md) for the observed behavior.
+The 0.6.3 selection policy compares known effects across elixirs, scrolls and
+selected active buffs. The original ranks and the added consumable records use
+the December 25 item export for Forever build 71619. See [live test results](VALIDATION.md).
 
 ## Selection contract
 
-Groups keep the existing order: Fortitude, Cleric's, Mageblood, Spirit, Intellect,
-Defense. Each group's original item ID remains its saved on/off key, so existing
-per-character and legacy disabled choices also disable the group's higher ranks.
+The original six groups and the discovery categories retain their numbered
+toggles and saved keys. Each enabled, carried item must meet the client's
+required level. A known stronger item that is waiting for data holds back a
+weaker item for that effect until its data arrives or the load fails. A weaker
+item remains eligible for an effect if the stronger item is disabled, absent,
+over-level or failed to load.
 
-Within a group, prefer the strongest listed effect whose item is carried and whose
-required level is met. Bag counts and required levels come from `C_Item`, with
-banks excluded; database levels below are evidence, not hardcoded eligibility.
-Missing, uncached or failed item data allows fallback to a lower known rank.
-Arrival of item data, bag changes and level changes cause the usual refresh.
+For each effect, compare the actual bonus of all eligible items with the largest
+recognized active bonus. A known item must win at least one effect that improves
+on the current buff. On equal amounts, prefer an item that improves more effects,
+then use the existing group and item order. An item that wins all of its useful
+effects precedes an item that wins only some. For example, +25 Strength can go up
+first, followed by Elixir of Brute Force if its +18 Stamina is still useful.
+Each item still needs its own manual click outside combat.
 
-An active recognized equal/stronger effect blocks replacement by a weaker one,
-even if the active effect's item is no longer carried. A weaker recognized effect
-allows a stronger candidate. The player still activates each use manually;
-selection and configuration pause in combat. No automatic consumption is added.
+## Overlapping effects in Forever
 
-Strength compares effect magnitude, not item level or a word such as "Greater".
-For example the retrieved Forever records give Greater Intellect +25 at level 37
-and Intellect +10 at level 45. Elixir of Lesser Intellect gives +6 and outranks
-Elixir of Wisdom at +3. A recognized Wisdom aura still allows a manual upgrade.
-Combined-stat elixirs, class buffs, flasks, stacking and unnamed/new ranks are
-outside this six-group rank policy.
-Additional elixirs and scrolls use the discovery policy below.
+| Basic scroll ranks I–IV | Bonuses | Known elixir overlap |
+|---|---|---|
+| Strength | 5, 9, 13, 17 Strength | Minor Strength, Ogre Strength, Strength, Greater Strength, Giant Growth, Brute Force, Ferocity, Grizzly |
+| Agility | 5, 9, 13, 17 Agility | Minor, Lesser, normal and Greater Agility, Cunning, Ferocity, Mongoose |
+| Stamina | 4, 8, 12, 16 Stamina | Brute Force |
+| Intellect | 4, 8, 12, 16 Intellect | Wisdom, Lesser Intellect, Intellect, Greater Intellect, Cunning, Owl, Elixir of the Sages |
+| Spirit | 3, 7, 11, 15 Spirit | All four Spirit elixirs, Elixir of the Sages, Elixir of Sages, Whale |
+| Protection | 60, 120, 180, 240 armor | All four Defense elixirs and Phalanx |
 
-## Bag discovery in 0.6.0
+Additional overlaps include Phalanx with Fortitude's flat health and Wicked
+Regeneration with Mageblood's mana regeneration and Troll's Blood's health
+regeneration. Arcane Elixir ranks compete for general spell power. School-specific
+power can coexist with general power. The shared crit bonus of the five
+stat-and-crit elixirs counts once, and their other stats are evaluated separately.
+
+Arcane Intellect and Arcane Brilliance cover Intellect, Divine Spirit and Prayer
+of Spirit cover Spirit, and Power Word and Prayer of Fortitude cover Stamina.
+Juju Power covers Strength. Familiar scrolls compete in their own series (+2 Rat,
++6 Frog, +12 Cat), with a separate Intellect bonus that can coexist with the
+ordinary Intellect effects. The item export lists them as mage-only.
+
+The table describes the addon's comparison policy using [item effects for build
+71619](https://github.com/wowsims/gamedata/blob/4c6da28aee693b8c3eb1a6f3916eb44df4efc38d/items/items.txt),
+[priest spells](https://github.com/wowsims/gamedata/blob/4c6da28aee693b8c3eb1a6f3916eb44df4efc38d/spells/priest/discipline.txt),
+and [mage spells](https://github.com/wowsims/gamedata/blob/4c6da28aee693b8c3eb1a6f3916eb44df4efc38d/spells/mage/arcane.txt).
+WoWSims documents same-stat and class-buff behavior in [EV-0185](https://github.com/wowsims/forever/blob/3081201d834c24aa2f41286b41fc269ab3e1e74c/docs/evidence/EV-0185-elixir-stats-count-only-the-strongest-elixir.md)
+and [familiar replacement in EV-0329](https://github.com/wowsims/forever/blob/3081201d834c24aa2f41286b41fc269ab3e1e74c/docs/evidence/EV-0329-mage-familiars-stack-with-intellect-buffs.md).
+The [WoWSims ruling](https://github.com/wowsims/forever/blob/3081201d834c24aa2f41286b41fc269ab3e1e74c/docs/rulings/R-0054-elixir-and-scroll-stats-strongest-only.md)
+applies a strongest-only rule to all basic stat scrolls. Its earlier Intellect
+scroll check reported possible coexistence with elixirs. Armor overlap follows
+the shared aura type and effect in the export. The current client needs
+verification of each replacement pair, especially Armor, Intellect and combined buffs.
+
+## Bag discovery
 
 Reviewed on 6 November 2026 before implementation. API source evidence is the
 retained Forever UI snapshot
@@ -70,20 +96,13 @@ Other categories (including flasks, potions, recipes and quest items) are exclud
 Uncached item data is requested once and refreshed on receipt; failed loads need
 a reload. Missing APIs or incomplete data are reported when nothing can be queued.
 
-The original 24 items keep their groups and toggles and are never rediscovered as
-"other" items. Group 7 (Other elixirs) precedes group 8 (Scrolls); both are on by
-default, including for existing characters. Within each new group, use ascending
-item ID, independent of bag position. This is deterministic, not a strength ranking.
-No proxy based on item level, required level or name infers relative effect strength.
-
-**Assumption:** for discovered items only, an exact active aura name equal to the
-client's localized item name or use-spell name means the effect is present. Any
-such match blocks reuse, even when multiple ranks share a name. This avoids guessing
-an upgrade, but does not recognize different buff names, overlapping combined
-effects or stacking rules. Different names may still cause replacement.
-Use `/fem buffs` to inspect the assumed name and `/fem disable 7` or `8` if it does
-not match the client. Confirm scroll self-targeting and one use per manual click
-in-game before treating either as compatible.
+The original 24 items keep their groups and toggles. Groups 7 (Other elixirs)
+and 8 (Scrolls) are on by default and discover additional items. Items with
+known amounts take part in the comparison above. The fallback uses ascending
+item ID and suppresses reuse when the active aura has the same localized
+item or use-spell name. This heuristic does not rank unfamiliar items, stacked
+or percentage bonuses, or new effects from later game builds. Items such as
+the beta-event Endless consumables need separate stacking and availability data.
 
 ## Source ledger
 
@@ -131,19 +150,8 @@ Lesser Intellect a one-hour duration.
 
 ## Assumptions and validation limits
 
-The ranked groups compare the player's aura `spellId` with the direct aura
-listed in the item export and also accept the previous exact English item label.
-This distinguishes ranked Armor auras that share a name and handles localized
-names when the aura ID is readable. The mapping is data-derived and needs live
-confirmation. If `/fem buffs` reports an active effect as MISSING, disable that
-group.
-
-The effect groups and magnitude order are a deliberate selection policy inferred
-from these records, not proof of in-game mutual exclusion or stacking. Client
-observations must confirm item IDs, actual aura names, replacement behavior,
-durations, rank strengths, level requirements, secure clicks and combat handling.
-
-The Lua harness uses synthetic bag, level and aura data to test all six groups,
-fallback, upgrades, same-rank suppression, settings persistence, cache refresh,
-group priority and combat suspension. Passing these tests validates that policy's
-logic only. Keep the live checklist in [VALIDATION.md](VALIDATION.md).
+Known effects use the direct aura spell IDs. The original ranks also accept
+their exact English item names. Discovered items can match their localized item
+or use-spell name when a buff ID is unreadable. Name fallback may conflate
+ranks when they share an aura name. The Lua harness uses synthetic inventory,
+level and aura data; live-client outcomes are tracked in [VALIDATION.md](VALIDATION.md).
