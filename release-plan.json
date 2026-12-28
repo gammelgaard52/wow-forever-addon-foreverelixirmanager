@@ -2,7 +2,7 @@
   "base_tag": "v0.6.2",
   "version": "0.6.3",
   "bump": "patch",
-  "reason": "Compatible queue fix for elixirs and scrolls that the Forever client rejects because a stronger buff is active. The complete diff from v0.6.2 contains this addon change and its release notes, with the public CurseForge release checked as the baseline.",
-  "content_sha256": "3c0d71ea5977d02f0ae5b10d467cb5a3d9dc8d454fe9edf0cedde00869974485",
-  "publication_sha256": "90c41f13e89d465e772371a73efc0a179d14becea5322f60693097f7ab8f6510"
+  "reason": "Compatible fixes to the existing manual buff queue. Recognized overlapping elixirs and scrolls now compete by actual effect, and a client rejection advances the queue. The complete diff from the latest release includes the Lua behavior and its release notes. The prepared 0.6.3 patch covers both fixes.",
+  "content_sha256": "e26003bae0b2d9dba4d2e0a0ab66871a7cdca08b9ed20d4ce449a3b2f1a10231",
+  "publication_sha256": "a0de14745a0de6417b9538ece547b8fcce1f418b24d6d07b81ff09420595ca1c"
 }

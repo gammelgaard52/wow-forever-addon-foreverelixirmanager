@@ -2,6 +2,8 @@
 
 ## 0.6.3
 
+- Pick the strongest available bonus per known effect across elixirs and scrolls, so a stronger scroll skips the weaker elixir from the first press.
+- Recognize active stat scrolls and overlapping elixir and class buffs by their Forever aura IDs, including bonuses from combination elixirs.
 - Skip an elixir or scroll when the client reports a stronger active buff, so the next macro press can try the next eligible buff.
 
 ## 0.6.2
