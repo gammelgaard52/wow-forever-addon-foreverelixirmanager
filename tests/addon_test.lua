@@ -6,7 +6,7 @@ end
 local function world(saved, legacy, options)
     local w = { combat = false, bags = {}, auras = {}, frames = {}, messages = {},
         minimum = {}, requests = {}, items = {}, slots = {}, writes = 0, scans = 0,
-        level = 10, options = options or {} }
+        level = 10, time = 0, options = options or {} }
     local env = setmetatable({}, { __index = _G })
     w.env = env
     env.UIParent, env.SlashCmdList = {}, {}
@@ -23,6 +23,8 @@ local function world(saved, legacy, options)
     env.print = function(message) w.messages[#w.messages + 1] = message end
     env.InCombatLockdown = function() return w.combat end
     env.UnitLevel = function() return w.level end
+    env.GetTime = function() return w.time end
+    env.SPELL_FAILED_AURA_BOUNCED = "Localized stronger-buff error"
     env.issecretvalue = function(v) return v == w.secret and w.secret ~= nil end
     env.C_Item = {
         GetItemCount = function(id, bank, uses, reagent, account)
@@ -63,6 +65,7 @@ local function world(saved, legacy, options)
         function f:GetAttribute(key) return self.attributes[key] end
         function f:SetScript(key, fn) self.scripts[key] = fn end
         function f:GetScript(key) return self.scripts[key] end
+        function f:HookScript(key, fn) self.scripts[key] = fn end
         function f:RegisterEvent(event)
             if w.options.unsupportedEvent == event then error("unsupported event") end
             self.events[event] = true
@@ -89,6 +92,8 @@ local function world(saved, legacy, options)
     function w:command(text) self.env.SlashCmdList.FOREVERELIXIR(text) end
     function w:login() self:event("PLAYER_LOGIN") end
     function w:selected() return self.button and self.button.attributes.item end
+    function w:click(down) self.button.scripts.PreClick(self.button, "LeftButton", down) end
+    function w:reject() self:event("UI_ERROR_MESSAGE", 1, self.env.SPELL_FAILED_AURA_BOUNCED) end
     function w:carry(id, name, subclass, spell, bag)
         bag = bag or 0
         self.items[id] = { name = name, class = 0, subclass = subclass, spell = spell }
@@ -474,6 +479,70 @@ test("discovery, commands and bag changes make no decisions or protected writes 
     w:event("BAG_UPDATE"); w:command("list"); w:command("buffs"); w:command("disable 8"); w:flush()
     equal(w.writes, writes); equal(w.scans, scans); equal(w.button.attributes.type, nil)
     w:setCombat(false); equal(w:selected(), "item:954")
+end)
+
+test("stronger-buff rejections advance across ranked elixirs and discovered items", function()
+    local w = world()
+    w.bags[2458] = 2
+    w:carry(2454, "Minor Strength", 2, "Lesser Strength")
+    w:carry(954, "Scroll of Strength", 4, "Strength")
+    w.auras = {{name="Stronger buff", auraInstanceID=71}}
+    w:login(); equal(w:selected(), "item:2458")
+    w:click(false); w:reject(); equal(w:selected(), "item:2458")
+    w:flush(); equal(w:selected(), "item:2454")
+    w:click(false); w:reject(); w:flush(); equal(w:selected(), "item:954")
+    w:click(false); w:reject(); w:flush(); equal(w:selected(), nil)
+    equal(w.button.attributes.type, nil)
+    equal(w.bags[2458], 2); equal(w.bags[2454], 1); equal(w.bags[954], 1)
+
+    w.auras[2] = {name="New buff", auraInstanceID=72}
+    w:event("UNIT_AURA", "player"); w:event("BAG_UPDATE"); w:flush()
+    w:command("status"); equal(w:selected(), nil)
+    w.auras = {w.auras[2]}
+    w:event("UNIT_AURA", "player"); w:flush(); equal(w:selected(), "item:2458")
+end)
+
+test("a rejected rank skips weaker ranks but leaves stronger ranks eligible", function()
+    local w = world()
+    w.bags[250334], w.bags[2458], w.bags[250330] = 1, 1, 1
+    w.auras = {{name="Unknown buff", spellId=987}}
+    w:login(); equal(w:selected(), "item:250334")
+    w:click(false); w:reject(); w:flush()
+    equal(w:selected(), "item:250330")
+    w.bags[250335] = 1; w:event("BAG_UPDATE"); w:flush()
+    equal(w:selected(), "item:250335")
+end)
+
+test("other errors, key-down and late or unassociated rejections do not skip items", function()
+    local w = world()
+    w.bags[2458], w.bags[250330] = 1, 1
+    w.auras = {{name="Stronger buff", auraInstanceID=71}}
+    w:login(); assert(w.frames[1].events.UI_ERROR_MESSAGE)
+    w:reject(); w:flush(); equal(w:selected(), "item:2458")
+    w:click(true); w:reject(); w:flush(); equal(w:selected(), "item:2458")
+    w:click(false); w:event("UI_ERROR_MESSAGE", 2, "Cooldown"); w:flush()
+    w:reject(); w:flush(); equal(w:selected(), "item:2458")
+    w:click(false); w.time = 2; w:reject(); w:flush(); equal(w:selected(), "item:2458")
+    w:click(false); w:command("disable 1"); equal(w:selected(), "item:250330")
+    w:reject(); w:flush(); equal(w:selected(), "item:250330")
+    w:command("enable 1"); equal(w:selected(), "item:2458")
+end)
+
+test("a stronger-buff error during combat cannot affect the queue", function()
+    local w = world()
+    w.bags[2458], w.bags[250330] = 1, 1
+    w.auras = {{name="Stronger buff", auraInstanceID=71}}
+    w:login(); w:click(false)
+    w:setCombat(true)
+    local writes, scans = w.writes, w.scans
+    w:reject(); w:click(false); w:flush()
+    equal(w.writes, writes); equal(w.scans, scans); equal(w.button.attributes.type, nil)
+    w:setCombat(false); w:reject(); w:flush(); equal(w:selected(), "item:2458")
+end)
+
+test("unsupported UI error event preserves normal selection", function()
+    local w = world(nil, nil, {unsupportedEvent="UI_ERROR_MESSAGE"})
+    w.bags[2458] = 1; w:login(); equal(w:selected(), "item:2458")
 end)
 
 for _, entry in ipairs(tests) do

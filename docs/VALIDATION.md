@@ -21,6 +21,23 @@ elixir. The exact live aura ID, other ranked elixirs and combat behavior remain
 
 ## API evidence and limits
 
+For the reported stronger-buff rejection, the Forever 1.60.1.71619
+[UI error frame](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_UIErrorsFrame/Mainline/UIErrorsFrame.lua)
+reads the error type and localized message from `UI_ERROR_MESSAGE`. The
+[buff frame](https://github.com/Gethe/wow-ui-source/blob/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_BuffFrame/BuffFrame.lua)
+uses `auraInstanceID` to identify individual buffs. The owner observed that the
+queue stalls when a stronger buff blocks an item. Exact error text, timing and
+the blocking aura were not captured in that report. The fix assumes Forever
+delivers the localized `SPELL_FAILED_AURA_BOUNCED` message within one second
+of the failed click. The event has no item ID, so the addon associates the error
+with the most recent macro attempt while its item is still queued.
+
+**NOT VERIFIED in-game:** With a stronger buff that the addon does not already
+recognize and at least two eligible items, press the macro once. After the
+client error, check `/fem status` for the next eligible item and verify it needs
+its own press. After the blocking aura expires, check that the skipped item
+becomes eligible again. Repeat across combat and with a scroll.
+
 The retained Blizzard Forever UI source at commit
 [aff0d8cd53bf4d9ef1c1dd2786b94461a276fb16](https://github.com/Gethe/wow-ui-source/tree/aff0d8cd53bf4d9ef1c1dd2786b94461a276fb16/Interface/AddOns)
 was inspected on 2 November 2026:

@@ -48,6 +48,8 @@ for _, group in ipairs(elixirs) do
 end
 local frame = CreateFrame("Frame")
 local button, settings, queuedID, lastMessage, startupError
+local queuedAuras, attemptedClick
+local blockedItems = {}
 local pendingItems, carriedItems = {}, {}
 local function say(message) print(PREFIX .. message) end
 local function report(message)
@@ -67,7 +69,7 @@ local function activeAuras()
     if not C_UnitAuras or type(C_UnitAuras.GetAuraDataByIndex) ~= "function" then
         return nil, "Aura API unavailable; selection stopped."
     end
-    local active = { names = {}, spellIDs = {} }
+    local active = { names = {}, spellIDs = {}, keys = {} }
     for i = 1, 255 do
         local aura = C_UnitAuras.GetAuraDataByIndex("player", i, "HELPFUL")
         if not readable(aura) then return nil, "Restricted aura data; selection stopped." end
@@ -79,6 +81,11 @@ local function activeAuras()
         active.names[aura.name] = true
         local spellID = aura.spellId
         if integer(spellID, 1) then active.spellIDs[spellID] = true end
+        local key = aura.auraInstanceID
+        if not integer(key, 1) then
+            key = integer(spellID, 1) and ("spell:" .. spellID) or ("name:" .. aura.name)
+        end
+        active.keys[key] = true
     end
     return nil, "Aura scan limit reached; selection stopped."
 end
@@ -161,6 +168,19 @@ local function candidate(entry, level)
     end
     if level >= minimum then return name end
 end
+local function refreshBlockedItems(activeKeys)
+    -- The error does not identify the blocker. Retry if an aura from the failed
+    -- attempt disappears. New buffs alone should not bring blocked items back.
+    for id, previous in pairs(blockedItems) do
+        if not next(previous) and next(activeKeys) then blockedItems[id] = nil end
+        for key in pairs(previous) do
+            if not activeKeys[key] then
+                blockedItems[id] = nil
+                break
+            end
+        end
+    end
+end
 local function selectItem()
     if not C_Item or type(C_Item.GetItemCount) ~= "function" or type(C_Item.GetItemInfo) ~= "function"
         or type(UnitLevel) ~= "function" then return nil, "Required item/level API unavailable." end
@@ -168,22 +188,25 @@ local function selectItem()
     if not integer(level, 1) then return nil, "Player level unavailable." end
     local active, detail = activeAuras()
     if not active then return nil, detail end
+    refreshBlockedItems(active.keys)
     local discoveryWarning = discoverItems()
     for _, group in ipairs(elixirs) do
         if settings[group.id] ~= false then
             local strength = activeStrength(group, active)
             for _, entry in ipairs(group.ranks) do
+                -- A stronger-buff rejection also rules out weaker ranks of this effect.
+                if blockedItems[entry.id] then break end
                 -- Never replace a recognized equal/stronger effect with a weaker one.
                 if entry.strength > strength then
                     local name = candidate(entry, level)
-                    if name then return entry.id, "Next up: " .. name end
+                    if name then return entry.id, "Next up: " .. name, active.keys end
                 end
             end
             for _, entry in ipairs(carriedItems) do
-                if entry.group == group.id and level >= entry.minimum
+                if entry.group == group.id and level >= entry.minimum and not blockedItems[entry.id]
                     and not discoveredActive(entry, active) then
                     local name = candidate(entry, level)
-                    if name then return entry.id, "Next up: " .. name end
+                    if name then return entry.id, "Next up: " .. name, active.keys end
                 end
             end
         end
@@ -192,6 +215,7 @@ local function selectItem()
 end
 local function applySelection(id)
     if queuedID == id then return end
+    attemptedClick = nil
     -- Disable before changing the target. Item IDs survive bag-slot moves.
     button:SetAttribute("type", nil)
     button:SetAttribute("item", id and ("item:" .. id) or nil)
@@ -204,8 +228,9 @@ local function update()
     if startupError then report(startupError); return end
     if not button then return end
     if locked() then return end -- No aura/inventory decisions in combat.
-    local ok, id, message = pcall(selectItem)
+    local ok, id, message, auraKeys = pcall(selectItem)
     if not ok then id, message = nil, "Client API error; selection stopped. Use /fem status." end
+    queuedAuras = auraKeys
     applySelection(id)
     report(message)
 end
@@ -225,6 +250,11 @@ local function initializeButton()
     button:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -10, 10)
     button:SetAlpha(0)
     button:RegisterForClicks("AnyUp")
+    button:HookScript("PreClick", function(_, _, down)
+        if not down and queuedID and not locked() then
+            attemptedClick = { id = queuedID, auras = queuedAuras, expires = GetTime() + 1 }
+        end
+    end)
     button:SetAttribute("useOnKeyDown", false)
     button:SetAttribute("unit", "player") -- Scrolls must buff the player, not the current target.
     -- Fixed combat condition only: no item selection or combat decisions here.
@@ -266,7 +296,21 @@ local function schedule()
     end)
 end
 frame:SetScript("OnEvent", function(_, event, unit, success)
-    if event == "PLAYER_LOGIN" or event == "PLAYER_REGEN_ENABLED" then initialize(); return end
+    if event == "PLAYER_LOGIN" or event == "PLAYER_REGEN_ENABLED" then
+        attemptedClick = nil
+        initialize()
+        return
+    end
+    if event == "PLAYER_ENTERING_WORLD" then
+        attemptedClick, blockedItems = nil, {}
+    end
+    if event == "UI_ERROR_MESSAGE" then
+        local attempt, message = attemptedClick, success
+        attemptedClick = nil
+        if not attempt or locked() or GetTime() > attempt.expires
+            or not textValue(message) or message ~= SPELL_FAILED_AURA_BOUNCED then return end
+        blockedItems[attempt.id] = attempt.auras
+    end
     if event == "UNIT_AURA" and unit ~= "player" then return end
     if event == "GET_ITEM_INFO_RECEIVED" then
         if not pendingItems[unit] then return end
@@ -275,6 +319,8 @@ frame:SetScript("OnEvent", function(_, event, unit, success)
     end
     schedule()
 end)
+-- Optional if the client cannot report a stronger-buff rejection.
+pcall(frame.RegisterEvent, frame, "UI_ERROR_MESSAGE")
 for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD",
     "BAG_UPDATE", "UNIT_AURA", "PLAYER_LEVEL_UP", "GET_ITEM_INFO_RECEIVED" }) do
     local ok = pcall(frame.RegisterEvent, frame, event)

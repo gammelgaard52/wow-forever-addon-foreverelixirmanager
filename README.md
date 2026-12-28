@@ -10,7 +10,7 @@ This includes Elixir of Minor Strength and new item IDs without a fixed allowlis
 Press your macro to use the next eligible item on yourself. Nothing is consumed
 automatically, and selection pauses in combat. Enable or disable groups if needed.
 
-**Version 0.6.2**, targeting Forever interface **16001**.
+**Version 0.6.3**, targeting Forever interface **16001**.
 The six ranked groups recognize aura spell IDs from Forever data and retain an
 exact item-name fallback. Discovered items use client item and use-spell names.
 If an active buff is shown as missing, disable that group. See
@@ -33,9 +33,14 @@ Create a macro, place it on your action bar and bind a key:
 
 No aura-ID setup is needed. Outside combat, `/fem status` shows the next item;
 press the macro once to attempt one use. The macro has no dynamic item tooltip.
-If the client rejects the click, use the normal item action bar.
+If the client reports a stronger active buff after a press, the addon skips
+that item and any weaker ranks in the same ranked group. It queues the next
+eligible item for your next press. Skipped items can be selected again when
+one of the buffs present at the failed attempt ends. Entering the world again
+or reloading also resets the skips. If the macro click itself fails, use the
+normal item action bar.
 
-For a locally built package, extract `dist/ForeverElixirManager-0.6.2.zip` into
+For a locally built package, extract `dist/ForeverElixirManager-0.6.3.zip` into
 `Interface/AddOns/`, replacing the previous addon folder while the client is closed.
 The macro above is unchanged. With Elixir of Minor Strength in your bags, run
 `/fem list` and `/fem status` outside combat, press the macro, then run `/fem buffs`.

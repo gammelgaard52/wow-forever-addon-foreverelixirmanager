@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.6.3
+
+- Skip an elixir or scroll when the client reports a stronger active buff, so the next macro press can try the next eligible buff.
+
 ## 0.6.2
 
 - Show the addon version in the CurseForge app by including it in the uploaded ZIP filename.
